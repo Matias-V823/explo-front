@@ -1,18 +1,8 @@
-import {
-  Ion, Cartesian3, VerticalOrigin, Cartesian2,
-  ScreenSpaceEventHandler, ScreenSpaceEventType,
-  defined, Color,
-} from 'cesium'
-import type { Viewer as CesiumViewer } from 'cesium'
-import 'cesium/Build/Cesium/Widgets/widgets.css'
-import { Viewer, Entity } from 'resium'
-import type { CesiumComponentRef } from 'resium'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Map, MapMarker, MarkerContent, MarkerTooltip, MapControls, useMap } from '@/components/ui/map'
 import { fetchProperties } from '../api/properties'
 import type { ListingProperty, Availability } from '../types/properties'
-
-Ion.defaultAccessToken = import.meta.env.VITE_CESIUM_TOKEN ?? ''
 
 const AVAILABILITY_COLOR: Record<string, string> = {
   'disponible-arriendo': '#3b82f6',
@@ -43,12 +33,9 @@ const FILTER_LABELS: Record<FilterType, string> = {
 }
 
 const FILTER_COLORS: Record<FilterType, string> = {
-  'todas':               '#6366f1',
-  ...AVAILABILITY_COLOR as Record<Availability, string>,
+  'todas': '#6366f1',
+  ...(AVAILABILITY_COLOR as Record<Availability, string>),
 }
-
-const ACTIVE_TINT   = Color.WHITE
-const INACTIVE_TINT = new Color(1, 1, 1, 0.2)
 
 function createHousePin(hex: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="52" viewBox="0 0 40 52">
@@ -66,12 +53,6 @@ interface GeoProperty extends ListingProperty {
   lng: number
 }
 
-interface HoveredCard {
-  prop: GeoProperty
-  x: number
-  y: number
-}
-
 async function geocode(p: ListingProperty): Promise<{ lat: number; lng: number } | null> {
   const q = [p.address, p.commune?.name, p.city.name, p.region.name, p.country.name]
     .filter(Boolean).join(', ')
@@ -80,9 +61,72 @@ async function geocode(p: ListingProperty): Promise<{ lat: number; lng: number }
       `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`,
       { headers: { 'User-Agent': 'explo-front/1.0' } },
     )
-    const data = await res.json()
+    const data = await res.json() as { lat: string; lon: string }[]
     if (data[0]) return { lat: +data[0].lat, lng: +data[0].lon }
   } catch { }
+  return null
+}
+
+function FlyToBounds({ geoProps }: { geoProps: GeoProperty[] }) {
+  const { map, isLoaded } = useMap()
+  const hasFitBounds = useRef(false)
+
+  useEffect(() => {
+    if (!map || !isLoaded || hasFitBounds.current || geoProps.length === 0) return
+    hasFitBounds.current = true
+    const lats = geoProps.map(p => p.lat)
+    const lngs = geoProps.map(p => p.lng)
+    if (geoProps.length === 1) {
+      map.flyTo({ center: [lngs[0], lats[0]], zoom: 13, duration: 2000 })
+    } else {
+      map.fitBounds(
+        [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+        { padding: 80, duration: 2000 },
+      )
+    }
+  }, [map, isLoaded, geoProps])
+
+  return null
+}
+
+function HeatmapLayer({ geoProps, visible }: { geoProps: GeoProperty[]; visible: boolean }) {
+  const { map, isLoaded } = useMap()
+
+  useEffect(() => {
+    if (!map || !isLoaded) return
+    const SOURCE = 'properties-heat'
+    const LAYER = 'properties-heatmap'
+    if (map.getLayer(LAYER)) map.removeLayer(LAYER)
+    if (map.getSource(SOURCE)) map.removeSource(SOURCE)
+    if (!visible || geoProps.length === 0) return
+    map.addSource(SOURCE, {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: geoProps.map(p => ({
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+          properties: {},
+        })),
+      },
+    })
+    map.addLayer({
+      id: LAYER, type: 'heatmap', source: SOURCE,
+      paint: {
+        'heatmap-weight': 1, 'heatmap-intensity': 1.2,
+        'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
+          0, 'rgba(0,0,0,0)', 0.3, 'rgba(251,146,60,0.45)',
+          0.7, 'rgba(239,68,68,0.65)', 1, 'rgba(220,38,38,0.85)',
+        ],
+        'heatmap-radius': 40, 'heatmap-opacity': 0.85,
+      },
+    })
+    return () => {
+      if (map.getLayer(LAYER)) map.removeLayer(LAYER)
+      if (map.getSource(SOURCE)) map.removeSource(SOURCE)
+    }
+  }, [map, isLoaded, geoProps, visible])
+
   return null
 }
 
@@ -90,19 +134,8 @@ export default function MapaPage() {
   const [geoProps, setGeoProps]       = useState<GeoProperty[]>([])
   const [filter, setFilter]           = useState<FilterType>('todas')
   const [showHeatmap, setShowHeatmap] = useState(false)
-  const [hoveredCard, setHoveredCard] = useState<HoveredCard | null>(null)
-  const [viewerReady, setViewerReady] = useState(false)
+  const navigate = useNavigate()
 
-  const navigate        = useNavigate()
-  const viewerRef       = useRef<CesiumComponentRef<CesiumViewer>>(null)
-  const containerRef    = useRef<HTMLDivElement>(null)
-  const heatmapCanvasRef = useRef<HTMLCanvasElement>(null)
-  const geoPropsRef     = useRef<GeoProperty[]>([])
-  const hasFlewTo       = useRef(false)
-
-  useEffect(() => { geoPropsRef.current = geoProps }, [geoProps])
-
-  // Load & geocode
   useEffect(() => {
     let cancelled = false
     async function load() {
@@ -118,308 +151,100 @@ export default function MapaPage() {
     return () => { cancelled = true }
   }, [])
 
-  // Detect viewer ready via RAF
-  useEffect(() => {
-    let raf: number
-    function check() {
-      const v = viewerRef.current?.cesiumElement
-      if (v && !v.isDestroyed()) {
-        setViewerReady(true)
-      } else {
-        raf = requestAnimationFrame(check)
-      }
-    }
-    raf = requestAnimationFrame(check)
-    return () => cancelAnimationFrame(raf)
-  }, [])
-
-  // Fly to first loaded properties
-  useEffect(() => {
-    if (!viewerReady || geoProps.length === 0 || hasFlewTo.current) return
-    const viewer = viewerRef.current?.cesiumElement
-    if (!viewer || viewer.isDestroyed()) return
-    hasFlewTo.current = true
-    const lats = geoProps.map(p => p.lat)
-    const lngs = geoProps.map(p => p.lng)
-    const centerLat = (Math.min(...lats) + Math.max(...lats)) / 2
-    const centerLng = (Math.min(...lngs) + Math.max(...lngs)) / 2
-    viewer.camera.flyTo({
-      destination: Cartesian3.fromDegrees(centerLng, centerLat, 800000),
-      duration: 2.5,
-    })
-  }, [geoProps, viewerReady])
-
-  // Hover + click detection — set up once, reads geoProps via ref
-  useEffect(() => {
-    if (!viewerReady) return
-    const viewer = viewerRef.current?.cesiumElement
-    if (!viewer || viewer.isDestroyed()) return
-
-    const handler = new ScreenSpaceEventHandler(viewer.scene.canvas)
-
-    handler.setInputAction((e: { endPosition: Cartesian2 }) => {
-      const picked = viewer.scene.pick(e.endPosition)
-      if (defined(picked) && picked.id && typeof picked.id.id === 'string') {
-        const prop = geoPropsRef.current.find(p => String(p.id) === picked.id.id)
-        if (prop) {
-          const screenPos = viewer.scene.cartesianToCanvasCoordinates(
-            Cartesian3.fromDegrees(prop.lng, prop.lat),
-          )
-          if (screenPos) {
-            setHoveredCard({ prop, x: screenPos.x, y: screenPos.y })
-            return
-          }
-        }
-      }
-      setHoveredCard(null)
-    }, ScreenSpaceEventType.MOUSE_MOVE)
-
-    handler.setInputAction((e: { position: Cartesian2 }) => {
-      const picked = viewer.scene.pick(e.position)
-      if (defined(picked) && picked.id && typeof picked.id.id === 'string') {
-        navigate(`/propiedades/${picked.id.id}`)
-      }
-    }, ScreenSpaceEventType.LEFT_CLICK)
-
-    return () => { if (!handler.isDestroyed()) handler.destroy() }
-  }, [viewerReady, navigate])
-
-  // Heatmap canvas — reruns when props or toggle changes
-  useEffect(() => {
-    const viewer = viewerRef.current?.cesiumElement
-    const canvas = heatmapCanvasRef.current
-    if (!viewerReady || !viewer || viewer.isDestroyed() || !canvas) return
-
-    if (!showHeatmap) {
-      canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
-      return
-    }
-
-    function draw() {
-      const v = viewerRef.current?.cesiumElement
-      if (!v || v.isDestroyed() || !canvas) return
-      const scene = v.scene
-      const w = scene.canvas.clientWidth
-      const h = scene.canvas.clientHeight
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.clearRect(0, 0, w, h)
-
-      for (const p of geoPropsRef.current) {
-        const sp = scene.cartesianToCanvasCoordinates(Cartesian3.fromDegrees(p.lng, p.lat))
-        if (!sp || sp.x < 0 || sp.x > w || sp.y < 0 || sp.y > h) continue
-        const r = 90
-        const grd = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r)
-        grd.addColorStop(0,   'rgba(239, 68,  68,  0.50)')
-        grd.addColorStop(0.4, 'rgba(251, 146, 60,  0.28)')
-        grd.addColorStop(1,   'rgba(251, 146, 60,  0)')
-        ctx.beginPath()
-        ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2)
-        ctx.fillStyle = grd
-        ctx.fill()
-      }
-    }
-
-    draw()
-    viewer.scene.postRender.addEventListener(draw)
-    return () => {
-      const v = viewerRef.current?.cesiumElement
-      if (v && !v.isDestroyed()) v.scene.postRender.removeEventListener(draw)
-      canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
-    }
-  }, [geoProps, showHeatmap, viewerReady])
-
   return (
     <div className="p-6">
-      <div ref={containerRef} className="rounded-xl overflow-hidden shadow-lg relative" style={{ height: '80vh' }}>
+      <div style={{ height: '80vh', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)' }}>
+        <Map center={[-70.6506, -33.4569]} zoom={5}>
 
-        {/* Filter panel */}
-        <div
-          className="absolute top-3 left-3 md:top-4 md:left-4 z-10 flex flex-col min-w-37 md:min-w-60"
-          style={{
-            background: 'rgba(255,255,255,0.92)',
-            backdropFilter: 'blur(14px)',
-            WebkitBackdropFilter: 'blur(14px)',
-            border: '1px solid rgba(17,24,39,0.08)',
-            borderRadius: '13px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
-          }}
-        >
+          <MapControls position="top-right" showZoom showCompass />
+          <FlyToBounds geoProps={geoProps} />
+          <HeatmapLayer geoProps={geoProps} visible={showHeatmap} />
+
+          {/* Filter panel */}
           <div
-            className="px-3.5 pt-3 pb-2.5"
-            style={{ borderBottom: '1px solid rgba(17,24,39,0.07)' }}
+            className="absolute top-3 left-3 md:top-4 md:left-4 z-10 flex flex-col min-w-37 md:min-w-60"
+            style={{
+              background: 'rgba(255,255,255,0.92)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+              border: '1px solid rgba(17,24,39,0.08)',
+              borderRadius: '13px',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+            }}
           >
-            <p style={{
-              fontSize: '9px',
-              fontWeight: 600,
-              letterSpacing: '0.11em',
-              textTransform: 'uppercase',
-              color: '#6b7280',
-            }}>
-              Estado
-            </p>
-          </div>
-
-          <div className="p-2 flex flex-col gap-0.5">
-            {FILTERS.map(f => {
-              const active = filter === f
-              const color  = FILTER_COLORS[f]
-              return (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className="flex items-center gap-2.5 rounded-lg transition-all text-left w-full"
-                  style={{
-                    padding: '7px 10px',
-                    background: active ? 'rgba(17,24,39,0.04)' : 'transparent',
-                    borderLeft: `2.5px solid ${active ? color : 'transparent'}`,
-                  }}
-                >
-                  <span
-                    className="rounded-full flex-shrink-0"
-                    style={{
-                      width: 7,
-                      height: 7,
-                      backgroundColor: color,
-                      opacity: active ? 1 : 0.38,
-                      boxShadow: active ? `0 0 7px ${color}` : 'none',
-                      transition: 'box-shadow 0.2s, opacity 0.2s',
-                    }}
-                  />
-                  <span style={{
-                    fontSize: '12px',
-                    fontWeight: active ? 600 : 400,
-                    color: active ? '#111827' : '#6b7280',
-                    transition: 'color 0.2s, font-weight 0.15s',
-                    letterSpacing: '0.01em',
-                  }}>
-                    {FILTER_LABELS[f]}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-
-          <div
-            className="p-2 pt-1.5"
-            style={{ borderTop: '1px solid rgba(17,24,39,0.07)' }}
-          >
-            <button
-              onClick={() => setShowHeatmap(h => !h)}
-              className="flex items-center gap-2.5 rounded-lg w-full transition-all"
-              style={{
-                padding: '7px 10px',
-                background: showHeatmap ? 'rgba(239,68,68,0.07)' : 'transparent',
-                borderLeft: `2.5px solid ${showHeatmap ? '#ef4444' : 'transparent'}`,
-              }}
-            >
-              <span
-                className="rounded-full flex-shrink-0"
-                style={{
-                  width: 7,
-                  height: 7,
-                  backgroundColor: '#ef4444',
-                  opacity: showHeatmap ? 1 : 0.38,
-                  boxShadow: showHeatmap ? '0 0 7px #ef4444' : 'none',
-                  transition: 'box-shadow 0.2s, opacity 0.2s',
-                }}
-              />
-              <span style={{
-                fontSize: '12px',
-                fontWeight: showHeatmap ? 600 : 400,
-                color: showHeatmap ? '#111827' : '#6b7280',
-                transition: 'color 0.2s',
-                letterSpacing: '0.01em',
-              }}>
-                Heatmap
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Heatmap overlay */}
-        <canvas
-          ref={heatmapCanvasRef}
-          className="absolute inset-0 pointer-events-none z-[1]"
-          style={{ width: '100%', height: '100%' }}
-        />
-
-        {/* Hover minicard */}
-        {hoveredCard && (() => {
-          const cw = containerRef.current?.clientWidth  ?? 800
-          const ch = containerRef.current?.clientHeight ?? 600
-          const x  = Math.min(hoveredCard.x + 16, cw - 224)
-          const y  = Math.max(8, Math.min(hoveredCard.y - 130, ch - 160))
-          return (
-            <div
-              className="absolute z-20 pointer-events-none"
-              style={{ left: x, top: y }}
-            >
-              <div className="bg-white rounded-xl shadow-xl p-3 w-52 border border-zinc-100 animate-in fade-in slide-in-from-bottom-1 duration-150">
-                <p className="font-semibold text-zinc-800 text-sm leading-tight mb-0.5 truncate">
-                  {hoveredCard.prop.name}
-                </p>
-                <p className="text-xs text-zinc-400 mb-1.5 truncate capitalize">
-                  {hoveredCard.prop.category}
-                </p>
-                <p className="text-xs text-zinc-500 mb-2 truncate">
-                  {hoveredCard.prop.address}
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="w-2 h-2 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: AVAILABILITY_COLOR[hoveredCard.prop.availability] ?? '#6366f1' }}
-                  />
-                  <span
-                    className="text-xs font-semibold"
-                    style={{ color: AVAILABILITY_COLOR[hoveredCard.prop.availability] ?? '#6366f1' }}
-                  >
-                    {AVAILABILITY_LABEL[hoveredCard.prop.availability] ?? hoveredCard.prop.availability}
-                  </span>
-                </div>
-                {hoveredCard.prop.financials && (
-                  <div className="mt-2 pt-2 border-t border-zinc-100 text-xs font-bold text-emerald-600">
-                    ${hoveredCard.prop.financials.monthlyRentCLP.toLocaleString('es-CL')} CLP/mes
-                  </div>
-                )}
-              </div>
+            <div className="px-3.5 pt-3 pb-2.5" style={{ borderBottom: '1px solid rgba(17,24,39,0.07)' }}>
+              <p style={{ fontSize: '9px', fontWeight: 600, letterSpacing: '0.11em', textTransform: 'uppercase', color: '#6b7280' }}>
+                Estado
+              </p>
             </div>
-          )
-        })()}
+            <div className="p-2 flex flex-col gap-0.5">
+              {FILTERS.map(f => {
+                const active = filter === f
+                const color  = FILTER_COLORS[f]
+                return (
+                  <button key={f} onClick={() => setFilter(f)} className="flex items-center gap-2.5 rounded-lg transition-all text-left w-full cursor-pointer"
+                    style={{ padding: '7px 10px', background: active ? 'rgba(17,24,39,0.04)' : 'transparent', borderLeft: `2.5px solid ${active ? color : 'transparent'}` }}
+                  >
+                    <span className="rounded-full flex-shrink-0" style={{ width: 7, height: 7, backgroundColor: color, opacity: active ? 1 : 0.38, boxShadow: active ? `0 0 7px ${color}` : 'none', transition: 'box-shadow 0.2s, opacity 0.2s' }} />
+                    <span style={{ fontSize: '12px', fontWeight: active ? 600 : 400, color: active ? '#111827' : '#6b7280', transition: 'color 0.2s', letterSpacing: '0.01em' }}>
+                      {FILTER_LABELS[f]}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="p-2 pt-1.5" style={{ borderTop: '1px solid rgba(17,24,39,0.07)' }}>
+              <button onClick={() => setShowHeatmap(h => !h)} className="flex items-center gap-2.5 rounded-lg w-full transition-all cursor-pointer"
+                style={{ padding: '7px 10px', background: showHeatmap ? 'rgba(239,68,68,0.07)' : 'transparent', borderLeft: `2.5px solid ${showHeatmap ? '#ef4444' : 'transparent'}` }}
+              >
+                <span className="rounded-full flex-shrink-0" style={{ width: 7, height: 7, backgroundColor: '#ef4444', opacity: showHeatmap ? 1 : 0.38, boxShadow: showHeatmap ? '0 0 7px #ef4444' : 'none', transition: 'box-shadow 0.2s, opacity 0.2s' }} />
+                <span style={{ fontSize: '12px', fontWeight: showHeatmap ? 600 : 400, color: showHeatmap ? '#111827' : '#6b7280', transition: 'color 0.2s', letterSpacing: '0.01em' }}>
+                  Heatmap
+                </span>
+              </button>
+            </div>
+          </div>
 
-        <Viewer
-          ref={viewerRef}
-          style={{ width: '100%', height: '100%' }}
-          timeline={false}
-          animation={false}
-          fullscreenButton={false}
-          infoBox={false}
-          selectionIndicator={false}
-        >
-          {geoProps.map(p => {
-            const color    = AVAILABILITY_COLOR[p.availability] ?? '#6366f1'
-            const isActive = filter === 'todas' || filter === p.availability
+          {/* Property markers */}
+          {geoProps.map(prop => {
+            const color    = AVAILABILITY_COLOR[prop.availability] ?? '#6366f1'
+            const isActive = filter === 'todas' || filter === prop.availability
             return (
-              <Entity
-                key={p.id}
-                id={String(p.id)}
-                name={p.name}
-                position={Cartesian3.fromDegrees(p.lng, p.lat)}
-                billboard={{
-                  image:  createHousePin(color),
-                  verticalOrigin: VerticalOrigin.BOTTOM,
-                  width:  isActive ? 40 : 28,
-                  height: isActive ? 52 : 36,
-                  pixelOffset: new Cartesian2(0, 0),
-                  disableDepthTestDistance: Number.POSITIVE_INFINITY,
-                  color: isActive ? ACTIVE_TINT : INACTIVE_TINT,
-                }}
-              />
+              <MapMarker
+                key={prop.id}
+                longitude={prop.lng}
+                latitude={prop.lat}
+                onClick={() => navigate(`/propiedades/${prop.id}`)}
+              >
+                <MarkerContent>
+                  <img
+                    src={createHousePin(color)}
+                    width={40}
+                    height={52}
+                    alt={prop.name}
+                    style={{ opacity: isActive ? 1 : 0.2, transform: isActive ? 'scale(1)' : 'scale(0.75)', transition: 'opacity 0.2s, transform 0.2s', display: 'block' }}
+                  />
+                </MarkerContent>
+                <MarkerTooltip>
+                  <div style={{ minWidth: 180 }}>
+                    <p className="font-semibold text-white text-[13px] leading-tight mb-0.5 truncate">{prop.name}</p>
+                    <p className="text-[11px] text-white/70 mb-1 truncate capitalize">{prop.category}</p>
+                    <p className="text-[11px] text-white/60 mb-1.5 truncate">{prop.address}</p>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                      <span className="text-[11px] font-semibold" style={{ color }}>{AVAILABILITY_LABEL[prop.availability] ?? prop.availability}</span>
+                    </div>
+                    {prop.financials && (
+                      <div className="mt-1.5 pt-1.5 border-t border-white/20 text-[11px] font-bold text-emerald-400">
+                        ${prop.financials.monthlyRentCLP.toLocaleString('es-CL')} CLP/mes
+                      </div>
+                    )}
+                  </div>
+                </MarkerTooltip>
+              </MapMarker>
             )
           })}
-        </Viewer>
+        </Map>
       </div>
     </div>
   )

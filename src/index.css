@@ -8,38 +8,23 @@
   --color-ink-4: #9ca3af;
 }
 
-
-.cesium-viewer-bottom {
+.maplibregl-ctrl-logo {
   display: none !important;
 }
 
-
-.cesium-infoBox,
-.cesium-infoBox-visible {
-  background-color: white !important;
-  color: #18181b !important;
-  border-radius: 12px;
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  border: 1px solid #e4e4e7;
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background: rgba(255,255,255,0.75) !important;
+  border-radius: 6px !important;
 }
 
-.cesium-infoBox-title {
-  background-color: #f4f4f5 !important;
-  color: #18181b !important;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
-  border-bottom: 1px solid #e4e4e7;
+.maplibregl-popup-content {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
 }
 
-.cesium-button {
-  fill: #71717a !important;
-}
-
-.cesium-button:hover {
-  background-color: #e4e4e7 !important;
-  fill: #18181b !important;
-}
-
-.cesium-infoBox-iframe {
-  background-color: transparent !important;
+.maplibregl-popup-tip {
+  display: none !important;
 }
