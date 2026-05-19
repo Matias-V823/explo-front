@@ -7,6 +7,8 @@ import {
   Map,
   ArrowLeftRight,
   TrendingUp,
+  Sparkles,
+  Link,
 } from 'lucide-react'
 
 const navItems = [
@@ -16,6 +18,8 @@ const navItems = [
   { to: '/boletas', label: 'Boletas', icon: Receipt },
   { to: '/mapa', label: 'Mapa', icon: Map },
   { to: '/transacciones', label: 'Transacciones', icon: ArrowLeftRight },
+  { to: '/ai-post', label: 'Post con IA', icon: Sparkles },
+  { to: '/integraciones', label: 'Integraciones', icon: Link },
 ]
 
 export default function Sidebar() {

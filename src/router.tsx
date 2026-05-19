@@ -16,6 +16,8 @@ import PropertyDetailPage from './pages/PropertyDetailPage'
 import TasksPage from './pages/TasksPage'
 import CalendarPage from './pages/CalendarPage'
 import SettingsPage from './pages/SettingsPage'
+import AiPostPage from './pages/AiPostPage'
+import IntegrationsPage from './pages/IntegrationsPage'
 
 const router = createBrowserRouter([
   {
@@ -45,6 +47,8 @@ const router = createBrowserRouter([
           { path: 'tasks', element: <TasksPage /> },
           { path: 'calendario', element: <CalendarPage /> },
           { path: 'configuracion', element: <SettingsPage /> },
+          { path: 'ai-post', element: <AiPostPage /> },
+          { path: 'integraciones', element: <IntegrationsPage /> },
         ],
       },
     ],

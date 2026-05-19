@@ -15,6 +15,7 @@ const navItems = [
   // { to: '/contactos', label: 'Contactos' },
   // { to: '/boletas', label: 'Boletas' },
   { to: '/mapa', label: 'Mapa' },
+  { to: '/ai-post', label: 'IA Post' },
   // { to: '/transacciones', label: 'Transacciones' },
   { to: '/calendario', label: 'Calendario' },
 ]

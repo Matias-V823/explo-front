@@ -33,6 +33,11 @@ export function useNotificationService() {
       if (data.type.startsWith('alert.')) {
         useAlertStore.getState().loadAlerts();
       }
+      if (data.type === 'ai_post.completed' && data.metadata?.postId) {
+        import('../store/aiPostStore').then(({ useAiPostStore }) => {
+          useAiPostStore.getState().markJobCompleted(data.metadata!.postId as string);
+        });
+      }
     };
     const onReadAck = ({ id }: { id: string }) => markAsRead(id);
     const onAllReadAck = () => markAllAsRead();

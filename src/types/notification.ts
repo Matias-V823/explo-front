@@ -7,7 +7,11 @@ export type NotificationType =
   | 'property.date.reminder'
   | 'alert.overdue.payment'
   | 'alert.contract.expiring'
-  | 'alert.maintenance.scheduled';
+  | 'alert.maintenance.scheduled'
+  | 'ai_post.completed'
+  | 'ai_post.failed'
+  | 'social.publish.completed'
+  | 'social.publish.failed';
 
 export interface Notification {
   id: string;
