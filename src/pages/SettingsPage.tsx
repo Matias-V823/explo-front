@@ -1,16 +1,95 @@
 import { useState } from 'react'
-import { User, Bell, Sliders, Lock, ChevronRight, HelpCircle, CheckCircle2, Send } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { User, Bell, Sliders, Lock, ChevronRight, HelpCircle, CheckCircle2, Send, Link, XCircle, CheckCircle } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
+import { useIntegrations } from '../hooks/useIntegrations'
+import ConnectedAccountCard from '../components/social-publisher/ConnectedAccountCard'
+import type { SocialPlatform } from '../types/social'
 
-type Section = 'perfil' | 'notificaciones' | 'preferencias' | 'seguridad' | 'ayuda'
+type Section = 'perfil' | 'notificaciones' | 'preferencias' | 'seguridad' | 'cuentas' | 'ayuda'
 
 const sections: { id: Section; label: string; icon: React.ElementType; description: string }[] = [
   { id: 'perfil', label: 'Perfil', icon: User, description: 'Tu información personal y rol' },
   { id: 'notificaciones', label: 'Notificaciones', icon: Bell, description: 'Alertas y avisos automáticos' },
   { id: 'preferencias', label: 'Preferencias', icon: Sliders, description: 'Moneda, idioma y formato' },
   { id: 'seguridad', label: 'Seguridad', icon: Lock, description: 'Contraseña y sesión activa' },
+  { id: 'cuentas', label: 'Cuentas', icon: Link, description: 'Redes sociales vinculadas' },
   { id: 'ayuda', label: 'Ayuda', icon: HelpCircle, description: 'Envía una solicitud al equipo' },
 ]
+
+const PLATFORMS: SocialPlatform[] = ['tiktok', 'facebook']
+
+function CuentasSection() {
+  const {
+    loading,
+    error,
+    getAccount,
+    handleConnect,
+    handleDisconnect,
+    oauthConnected,
+    oauthError,
+    oauthUsername,
+  } = useIntegrations()
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-[15px] font-semibold text-ink tracking-[-0.2px]">Cuentas conectadas</h2>
+        <p className="text-[13px] text-ink-3 mt-0.5">Vincula tus redes sociales para publicar contenido automáticamente.</p>
+      </div>
+
+      {oauthConnected && (
+        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3">
+          <CheckCircle size={15} className="shrink-0 text-emerald-600" strokeWidth={2} />
+          <p className="text-[13px] text-emerald-700">
+            <span className="font-semibold capitalize">{oauthConnected}</span> conectado exitosamente
+            {oauthUsername ? ` como @${oauthUsername}` : ''}
+          </p>
+        </div>
+      )}
+
+      {oauthError && (
+        <div className="flex items-center gap-2.5 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
+          <XCircle size={15} className="shrink-0 text-red-500" strokeWidth={2} />
+          <p className="text-[13px] text-red-600">{decodeURIComponent(oauthError)}</p>
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
+          {error}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3">
+        {loading ? (
+          [...Array(2)].map((_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-zinc-100" />
+          ))
+        ) : (
+          PLATFORMS.map((platform) => (
+            <ConnectedAccountCard
+              key={platform}
+              platform={platform}
+              account={getAccount(platform)}
+              onConnect={handleConnect}
+              onDisconnect={handleDisconnect}
+            />
+          ))
+        )}
+      </div>
+
+      <div className="rounded-xl border border-[rgba(0,0,0,0.06)] bg-zinc-50 p-4">
+        <p className="text-[13px] font-semibold text-ink mb-2">Sobre las integraciones</p>
+        <ul className="space-y-1.5 text-[12px] text-ink-3">
+          <li><span className="font-medium text-ink">TikTok:</span> Publica videos verticales (9:16) y carruseles. Requiere cuenta de creador activa.</li>
+          <li><span className="font-medium text-ink">Facebook:</span> Publica en Páginas de Facebook. Necesitas ser administrador de al menos una Página.</li>
+          <li className="text-ink-4">Los tokens se almacenan de forma cifrada y nunca se exponen en la interfaz.</li>
+        </ul>
+      </div>
+    </div>
+  )
+}
 
 function PerfilSection() {
   const { user } = useAuthStore()
@@ -411,11 +490,18 @@ const sectionComponents: Record<Section, React.ComponentType> = {
   notificaciones: NotificacionesSection,
   preferencias: PreferenciasSection,
   seguridad: SeguridadSection,
+  cuentas: CuentasSection,
   ayuda: AyudaSection,
 }
 
+const VALID_SECTIONS = new Set<Section>(['perfil', 'notificaciones', 'preferencias', 'seguridad', 'cuentas', 'ayuda'])
+
 export default function SettingsPage() {
-  const [active, setActive] = useState<Section>('perfil')
+  const [searchParams] = useSearchParams()
+  const [active, setActive] = useState<Section>(() => {
+    const seccion = searchParams.get('seccion') as Section | null
+    return seccion && VALID_SECTIONS.has(seccion) ? seccion : 'perfil'
+  })
   const ActiveSection = sectionComponents[active]
 
   return (
