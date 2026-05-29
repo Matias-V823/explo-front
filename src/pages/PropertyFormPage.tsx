@@ -423,6 +423,7 @@ export default function PropertyFormPage() {
                   className={selectCls}>
                   <option value="disponible-arriendo">Disponible arriendo</option>
                   <option value="arrendada">Arrendada</option>
+                  <option value="arrendada-administracion">Arrendada con Administración</option>
                   <option value="disponible-venta">Disponible venta</option>
                   <option value="no-disponible">No disponible</option>
                 </select>

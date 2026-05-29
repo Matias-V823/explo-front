@@ -17,6 +17,7 @@ const navItems = [
   { to: '/mapa', label: 'Mapa' },
   // { to: '/transacciones', label: 'Transacciones' },
   { to: '/calendario', label: 'Calendario' },
+  { to: '/comunicaciones', label: 'Comunicaciones' },
 ]
 
 export default function Topbar() {

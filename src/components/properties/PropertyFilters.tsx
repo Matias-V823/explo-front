@@ -7,6 +7,7 @@ interface FilterCounts {
   total: number
   disponibleArriendo: number
   arrendada: number
+  arrendadaAdministracion: number
   disponibleVenta: number
   noDisponible: number
 }
@@ -23,11 +24,12 @@ interface FiltersSectionProps {
 }
 
 const FILTER_TABS: { value: FilterAvailability; label: string; countKey: keyof FilterCounts }[] = [
-  { value: 'todas',               label: 'Todas',              countKey: 'total'             },
-  { value: 'disponible-arriendo', label: 'Disp. arriendo',     countKey: 'disponibleArriendo' },
-  { value: 'arrendada',           label: 'Arrendada',          countKey: 'arrendada'          },
-  { value: 'disponible-venta',    label: 'Disp. venta',        countKey: 'disponibleVenta'    },
-  { value: 'no-disponible',       label: 'No disponible',      countKey: 'noDisponible'       },
+  { value: 'todas', label: 'Todas', countKey: 'total' },
+  { value: 'disponible-arriendo', label: 'Disp. arriendo', countKey: 'disponibleArriendo' },
+  { value: 'arrendada', label: 'Arrendada', countKey: 'arrendada' },
+  { value: 'arrendada-administracion', label: 'Arrendada con Administración', countKey: 'arrendadaAdministracion' },
+  { value: 'disponible-venta', label: 'Disp. venta', countKey: 'disponibleVenta' },
+  { value: 'no-disponible', label: 'No disponible', countKey: 'noDisponible' },
 ]
 
 
@@ -55,20 +57,19 @@ function CategoryDropdown({
   return (
     <div ref={ref} className="relative">
       <div className="flex items-center bg-white/60 border border-zinc-200 rounded-xl p-1">
-      <button
-        onClick={() => setOpen(v => !v)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 cursor-pointer rounded-lg text-[12.5px] font-medium transition-colors ${
-          value !== 'todas'
-            ? 'bg-ink text-white'
-            : 'text-ink-3 hover:text-ink hover:bg-white/80'
-        }`}
-      >
-        {value !== 'todas' ? selected.label : 'Categoría'}
-        {value !== 'todas'
-          ? <X size={12} strokeWidth={2.5} onClick={e => { e.stopPropagation(); onChange('todas') }} />
-          : <ChevronDown size={13} strokeWidth={2} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
-        }
-      </button>
+        <button
+          onClick={() => setOpen(v => !v)}
+          className={`flex items-center gap-1.5 px-3 py-1.5 cursor-pointer rounded-lg text-[12.5px] font-medium transition-colors ${value !== 'todas'
+              ? 'bg-ink text-white'
+              : 'text-ink-3 hover:text-ink hover:bg-white/80'
+            }`}
+        >
+          {value !== 'todas' ? selected.label : 'Categoría'}
+          {value !== 'todas'
+            ? <X size={12} strokeWidth={2.5} onClick={e => { e.stopPropagation(); onChange('todas') }} />
+            : <ChevronDown size={13} strokeWidth={2} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+          }
+        </button>
       </div>
 
       {open && (
@@ -131,16 +132,14 @@ export default function FiltersSection({
           <button
             key={tab.value}
             onClick={() => onAvailability(tab.value)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 cursor-pointer rounded-lg text-[12.5px] font-medium transition-colors ${
-              availability === tab.value
+            className={`flex items-center gap-1.5 px-3 py-1.5 cursor-pointer rounded-lg text-[12.5px] font-medium transition-colors ${availability === tab.value
                 ? 'bg-ink text-white'
                 : 'text-ink-3 hover:text-ink hover:bg-white/80'
-            }`}
+              }`}
           >
             {tab.label}
-            <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${
-              availability === tab.value ? 'bg-white/20 text-white' : 'bg-zinc-100 text-ink-3'
-            }`}>
+            <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${availability === tab.value ? 'bg-white/20 text-white' : 'bg-zinc-100 text-ink-3'
+              }`}>
               {counts[tab.countKey]}
             </span>
           </button>

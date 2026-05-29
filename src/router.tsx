@@ -16,6 +16,7 @@ import PropertyDetailPage from './pages/PropertyDetailPage'
 import TasksPage from './pages/TasksPage'
 import CalendarPage from './pages/CalendarPage'
 import SettingsPage from './pages/SettingsPage'
+import ComunicacionesPage from './pages/ComunicacionesPage'
 
 const router = createBrowserRouter([
   {
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
           { path: 'transacciones', element: <TransactionsPage /> },
           { path: 'tasks', element: <TasksPage /> },
           { path: 'calendario', element: <CalendarPage /> },
+          { path: 'comunicaciones', element: <ComunicacionesPage /> },
           { path: 'configuracion', element: <SettingsPage /> },
         ],
       },
