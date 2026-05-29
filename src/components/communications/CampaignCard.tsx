@@ -1,4 +1,4 @@
-import { CreditCard, FileText, Wrench, Receipt, Heart, Pencil, Pause, Play, Trash2 } from 'lucide-react'
+import { CreditCard, FileText, Wrench, Receipt, Heart, Pencil, Pause, Play, Trash2, Send } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Campaign, MilestoneCategory, ScheduleConfig } from '../../types/communications'
 import RecipientBadge from './RecipientBadge'
@@ -45,13 +45,15 @@ interface Props {
   campaign: Campaign
   onDelete: (id: string) => void
   onToggle: (id: string) => void
+  onSendNow: (id: string) => void
 }
 
-export default function CampaignCard({ campaign, onDelete, onToggle }: Props) {
+export default function CampaignCard({ campaign, onDelete, onToggle, onSendNow }: Props) {
   const cat = CATEGORY_CONFIG[campaign.category]
   const status = STATUS_CONFIG[campaign.status]
   const Icon = cat.icon
   const canToggle = campaign.status === 'active' || campaign.status === 'paused'
+  const canSend = campaign.status === 'active' || campaign.status === 'scheduled'
 
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-[rgba(0,0,0,0.05)] px-5 py-4">
@@ -98,6 +100,15 @@ export default function CampaignCard({ campaign, onDelete, onToggle }: Props) {
           )}
 
           <div className="flex items-center gap-1">
+            {canSend && (
+              <button
+                onClick={() => onSendNow(campaign.id)}
+                title="Enviar ahora"
+                className="w-8 h-8 flex items-center justify-center rounded-[8px] border border-[rgba(0,0,0,0.07)] text-ink-3 hover:text-emerald-600 hover:border-emerald-200 transition-colors cursor-pointer"
+              >
+                <Send size={13} strokeWidth={2} />
+              </button>
+            )}
             {canToggle && (
               <button
                 onClick={() => onToggle(campaign.id)}

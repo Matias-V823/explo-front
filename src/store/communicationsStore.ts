@@ -4,6 +4,7 @@ import {
   createCampaign,
   deleteCampaign,
   updateCampaign,
+  sendCampaignNow,
 } from '../api/communications'
 import type { Campaign, CreateCampaignPayload } from '../types/communications'
 
@@ -14,6 +15,7 @@ interface CommunicationsState {
   addCampaign: (payload: CreateCampaignPayload) => Promise<void>
   removeCampaign: (id: string) => Promise<void>
   toggleCampaign: (id: string) => Promise<void>
+  sendCampaignNow: (id: string) => Promise<void>
 }
 
 export const useCommunicationsStore = create<CommunicationsState>((set, get) => ({
@@ -45,6 +47,13 @@ export const useCommunicationsStore = create<CommunicationsState>((set, get) => 
     if (!campaign || (campaign.status !== 'active' && campaign.status !== 'paused')) return
     const newStatus = campaign.status === 'active' ? 'paused' : 'active'
     const updated = await updateCampaign(id, { status: newStatus })
+    set((state) => ({
+      campaigns: state.campaigns.map((c) => (c.id === id ? updated : c)),
+    }))
+  },
+
+  sendCampaignNow: async (id) => {
+    const updated = await sendCampaignNow(id)
     set((state) => ({
       campaigns: state.campaigns.map((c) => (c.id === id ? updated : c)),
     }))

@@ -9,7 +9,7 @@ import type { CreateCampaignPayload } from '../types/communications'
 type Tab = 'programadas' | 'historial'
 
 export default function ComunicacionesPage() {
-  const { campaigns, loading, loadCampaigns, addCampaign, removeCampaign, toggleCampaign } =
+  const { campaigns, loading, loadCampaigns, addCampaign, removeCampaign, toggleCampaign, sendCampaignNow } =
     useCommunicationsStore()
   const [activeTab, setActiveTab] = useState<Tab>('programadas')
   const [showModal, setShowModal] = useState(false)
@@ -131,6 +131,7 @@ export default function ComunicacionesPage() {
               campaign={campaign}
               onDelete={(id) => removeCampaign(id)}
               onToggle={(id) => toggleCampaign(id)}
+              onSendNow={(id) => sendCampaignNow(id)}
             />
           ))}
         </div>
