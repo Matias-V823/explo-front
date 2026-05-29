@@ -11,6 +11,7 @@ import PropertyDocumentList from '../components/properties/PropertyDocumentList'
 import PropertyDateList from '../components/properties/PropertyDateList'
 import PropertyStats from '../components/properties/PropertyStats'
 import DeletePropertyModal from '../components/properties/DeletePropertyModal'
+import PortalPublishSection from '../components/properties/PortalPublishSection'
 import { AVAILABILITY_CONFIG } from '../utils/property'
 
 export default function PropertyDetailPage() {
@@ -138,6 +139,9 @@ export default function PropertyDetailPage() {
           {property.financials && <PropertyFinancials f={property.financials} />}
 
           <PropertyDocumentList documents={property.documents} />
+
+          <div className="border-t border-zinc-100 my-5" />
+          <PortalPublishSection propertyId={property.id} property={property} />
         </div>
 
       </div>

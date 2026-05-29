@@ -7,6 +7,7 @@ import PropertyCard from '../components/properties/PropertyCard'
 import Pagination from '../components/properties/Pagination'
 import FiltersSection from '../components/properties/PropertyFilters'
 import DeletePropertyModal from '../components/properties/DeletePropertyModal'
+import PublishToPortalModal from '../components/properties/PublishToPortalModal'
 
 const PAGE_SIZE = 5
 
@@ -20,6 +21,7 @@ export default function PropertiesPage() {
   const [category, setCategory] = useState<PropertyCategory | 'todas'>('todas')
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
+  const [publishTarget, setPublishTarget] = useState<ListingProperty | null>(null)
 
   useEffect(() => {
     fetchProperties()
@@ -130,6 +132,10 @@ export default function PropertiesPage() {
                   const p = properties.find(p => p.id === id)
                   if (p) setDeleteTarget({ id: p.id, name: p.name })
                 }}
+                onPublish={id => {
+                  const p = properties.find(p => p.id === id)
+                  if (p) setPublishTarget(p)
+                }}
               />
             ))}
           </div>
@@ -162,6 +168,15 @@ export default function PropertiesPage() {
             setProperties(prev => prev.filter(p => p.id !== deleteTarget.id))
             setDeleteTarget(null)
           }}
+        />
+      )}
+
+      {publishTarget && (
+        <PublishToPortalModal
+          open={true}
+          propertyId={publishTarget.id}
+          property={publishTarget}
+          onClose={() => setPublishTarget(null)}
         />
       )}
     </div>

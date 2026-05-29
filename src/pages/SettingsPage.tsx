@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { User, Bell, Sliders, Lock, ChevronRight, HelpCircle, CheckCircle2, Send } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { User, Bell, Sliders, Lock, ChevronRight, HelpCircle, CheckCircle2, Send, Globe } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
+import IntegracionesSection from '../components/settings/IntegracionesSection'
 
-type Section = 'perfil' | 'notificaciones' | 'preferencias' | 'seguridad' | 'ayuda'
+type Section = 'perfil' | 'notificaciones' | 'preferencias' | 'seguridad' | 'ayuda' | 'integraciones'
 
 const sections: { id: Section; label: string; icon: React.ElementType; description: string }[] = [
   { id: 'perfil', label: 'Perfil', icon: User, description: 'Tu información personal y rol' },
   { id: 'notificaciones', label: 'Notificaciones', icon: Bell, description: 'Alertas y avisos automáticos' },
   { id: 'preferencias', label: 'Preferencias', icon: Sliders, description: 'Moneda, idioma y formato' },
   { id: 'seguridad', label: 'Seguridad', icon: Lock, description: 'Contraseña y sesión activa' },
+  { id: 'integraciones', label: 'Integraciones', icon: Globe, description: 'Portales de publicación' },
   { id: 'ayuda', label: 'Ayuda', icon: HelpCircle, description: 'Envía una solicitud al equipo' },
 ]
 
@@ -411,11 +414,15 @@ const sectionComponents: Record<Section, React.ComponentType> = {
   notificaciones: NotificacionesSection,
   preferencias: PreferenciasSection,
   seguridad: SeguridadSection,
+  integraciones: IntegracionesSection,
   ayuda: AyudaSection,
 }
 
 export default function SettingsPage() {
-  const [active, setActive] = useState<Section>('perfil')
+  const [searchParams] = useSearchParams()
+  const [active, setActive] = useState<Section>(
+    (searchParams.get('section') as Section | null) ?? 'perfil'
+  )
   const ActiveSection = sectionComponents[active]
 
   return (

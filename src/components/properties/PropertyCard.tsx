@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
-import { MapPin, User, Phone, MoreHorizontal, Eye, Pencil, Trash2 } from 'lucide-react'
+import { MapPin, User, Phone, MoreHorizontal, Eye, Pencil, Trash2, Globe } from 'lucide-react'
 import type { ListingProperty } from '../../types/properties'
 import { AVAILABILITY_CONFIG } from '../../utils/property'
 
@@ -8,13 +8,15 @@ interface PropertyCardProps {
   onView: (id: number) => void
   onEdit: (id: number) => void
   onDelete: (id: number) => void
+  onPublish?: (id: number) => void
 }
 
-function PropertyMenu({ id, onView, onEdit, onDelete }: {
+function PropertyMenu({ id, onView, onEdit, onDelete, onPublish }: {
   id: number
   onView: (id: number) => void
   onEdit: (id: number) => void
   onDelete: (id: number) => void
+  onPublish?: (id: number) => void
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -60,6 +62,15 @@ function PropertyMenu({ id, onView, onEdit, onDelete }: {
             <Pencil size={13} strokeWidth={1.8} />
             Editar propiedad
           </button>
+          {onPublish && (
+            <button
+              onClick={() => handle(onPublish)}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-ink-3 hover:bg-zinc-50 hover:text-ink transition-colors cursor-pointer"
+            >
+              <Globe size={13} strokeWidth={1.8} />
+              Publicar en portales
+            </button>
+          )}
           <div className="mx-2 my-1 border-t border-zinc-100" />
           <button
             onClick={() => handle(onDelete)}
@@ -74,7 +85,7 @@ function PropertyMenu({ id, onView, onEdit, onDelete }: {
   )
 }
 
-export default function PropertyCard({ property, onView, onEdit, onDelete }: PropertyCardProps) {
+export default function PropertyCard({ property, onView, onEdit, onDelete, onPublish }: PropertyCardProps) {
   const badge = AVAILABILITY_CONFIG[property.availability]
 
   return (
@@ -113,6 +124,7 @@ export default function PropertyCard({ property, onView, onEdit, onDelete }: Pro
               onView={onView}
               onEdit={onEdit}
               onDelete={onDelete}
+              onPublish={onPublish}
             />
           </div>
         </div>
