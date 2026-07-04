@@ -23,8 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-package-lock.json
-
 .claude/*
 .agents/*
 CLAUDE.md
