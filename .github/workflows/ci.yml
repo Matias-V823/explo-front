@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, 'v2/**']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # TODO(v2): quitar `continue-on-error` de lint cuando el scaffold v2
+      # (Fase 2) reemplace el código v1 — hoy v1 tiene 22 errores de lint.
+      - name: Lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Typecheck + build
+        run: npm run build

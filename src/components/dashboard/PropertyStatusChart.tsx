@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
 import { PieChart } from '@mui/x-charts/PieChart'
-import { Box, Typography, IconButton } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import type { PropertyStats, RevenueStats } from '../../types'
 import { formatCLPShort } from '../../utils/formatters'
 

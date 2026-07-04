@@ -1,5 +1,5 @@
 import { BarChart } from '@mui/x-charts/BarChart'
-import { ArrowUpRight, Banknote } from 'lucide-react'
+import { Banknote } from 'lucide-react'
 import { useMemo, useRef, useState, useLayoutEffect } from 'react'
 import type { RevenueStats } from '../../types'
 import { formatCLPShort } from '../../utils/formatters'

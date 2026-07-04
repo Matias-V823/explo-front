@@ -16,25 +16,6 @@ const WhatsAppIcon = ({ size = 16 }: { size?: number }) => (
 
 const DEFAULT_CATEGORIES = ['cliente', 'documento', 'admin']
 
-const CATEGORY_COLORS: Record<string, { text: string; bg: string }> = {
-  cliente: { text: '#2563eb', bg: 'rgba(37,99,235,0.08)' },
-  documento: { text: '#92701a', bg: 'rgba(180,130,20,0.10)' },
-  admin: { text: '#6b7280', bg: 'rgba(0,0,0,0.06)' },
-}
-
-const EXTRA_CATEGORY_COLORS = [
-  { text: '#7c3aed', bg: 'rgba(124,58,237,0.08)' },
-  { text: '#059669', bg: 'rgba(5,150,105,0.08)' },
-  { text: '#ea580c', bg: 'rgba(234,88,12,0.08)' },
-  { text: '#db2777', bg: 'rgba(219,39,119,0.08)' },
-]
-
-function getCategoryColor(cat: string, allCategories: string[]) {
-  if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat]
-  const extraIdx = allCategories.filter((c) => !CATEGORY_COLORS[c]).indexOf(cat)
-  return EXTRA_CATEGORY_COLORS[extraIdx % EXTRA_CATEGORY_COLORS.length]
-}
-
 const PRIORITY_SLOT: Record<string, string> = {
   alta: 'bg-red-400',
   media: 'bg-gold',
@@ -55,7 +36,7 @@ type PriorityFilter = 'todas' | 'alta' | 'media' | 'baja'
 
 const TasksPage = () => {
   const navigate = useNavigate()
-  const { data, userId, loading: dashLoading } = useDashboardData()
+  const { userId, loading: dashLoading } = useDashboardData()
   const { tasks, loading: tasksLoading, loadTasks, addTask, toggleTask } = useTaskStore()
   const { alerts, loading: alertsLoading, loadAlerts } = useAlertStore()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('pendientes')

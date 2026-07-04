@@ -5,31 +5,34 @@ import { fetchProperties } from '../api/properties'
 import type { ListingProperty, Availability } from '../types/properties'
 
 const AVAILABILITY_COLOR: Record<string, string> = {
-  'disponible-arriendo': '#3b82f6',
-  'arrendada':           '#10b981',
-  'disponible-venta':    '#f59e0b',
-  'no-disponible':       '#9ca3af',
+  'disponible-arriendo':      '#3b82f6',
+  'arrendada':                '#10b981',
+  'arrendada-administracion': '#0d9488',
+  'disponible-venta':         '#f59e0b',
+  'no-disponible':            '#9ca3af',
 }
 
 const AVAILABILITY_LABEL: Record<string, string> = {
-  'disponible-arriendo': 'Disponible arriendo',
-  'arrendada':           'Arrendada',
-  'disponible-venta':    'Disponible venta',
-  'no-disponible':       'No disponible',
+  'disponible-arriendo':      'Disponible arriendo',
+  'arrendada':                'Arrendada',
+  'arrendada-administracion': 'Arrendada con Administración',
+  'disponible-venta':         'Disponible venta',
+  'no-disponible':            'No disponible',
 }
 
 type FilterType = Availability | 'todas'
 
 const FILTERS: FilterType[] = [
-  'todas', 'disponible-arriendo', 'disponible-venta', 'arrendada', 'no-disponible',
+  'todas', 'disponible-arriendo', 'disponible-venta', 'arrendada', 'arrendada-administracion', 'no-disponible',
 ]
 
 const FILTER_LABELS: Record<FilterType, string> = {
-  'todas':               'Todas',
-  'disponible-arriendo': 'Arriendo',
-  'disponible-venta':    'Venta',
-  'arrendada':           'Arrendada',
-  'no-disponible':       'No disponible',
+  'todas':                    'Todas',
+  'disponible-arriendo':      'Arriendo',
+  'disponible-venta':         'Venta',
+  'arrendada':                'Arrendada',
+  'arrendada-administracion': 'Administración',
+  'no-disponible':            'No disponible',
 }
 
 const FILTER_COLORS: Record<FilterType, string> = {

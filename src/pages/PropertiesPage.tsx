@@ -70,6 +70,7 @@ export default function PropertiesPage() {
     total: properties.length,
     disponibleArriendo: properties.filter(p => p.availability === 'disponible-arriendo').length,
     arrendada: properties.filter(p => p.availability === 'arrendada').length,
+    arrendadaAdministracion: properties.filter(p => p.availability === 'arrendada-administracion').length,
     disponibleVenta: properties.filter(p => p.availability === 'disponible-venta').length,
     noDisponible: properties.filter(p => p.availability === 'no-disponible').length,
   }
